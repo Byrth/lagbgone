@@ -219,8 +219,8 @@ void hand_step_to_game(std::uint8_t* game, float frame_ticks, float whole_ticks)
 
 // The cap in force (the cutscene's while one plays): the frame ends a cap's interval after the last Present; `now`
 // comes back as the instant the wait ended.
-void wait_for_frame_cap(LARGE_INTEGER& now) {
-    int cap_fps = cutscene_active_ ? cutscene_fps_ : frame_cap_fps_;
+void wait_for_frame_cap(LARGE_INTEGER& now, bool fast) {
+    int cap_fps = fast && cutscene_active_ ? cutscene_fps_ : frame_cap_fps_;
     if (cap_fps > 0) {
         const long long cap_interval = counter_frequency_.QuadPart / cap_fps;
         long long wake_at = last_present_.QuadPart + cap_interval;
@@ -259,15 +259,9 @@ extern "C" void on_pacing(std::uint8_t* game) {
     float clock_ticks = measured_ticks > kStepCapTicks ? kStepCapTicks : measured_ticks < 0.0f ? 0.0f : measured_ticks;
     float frame_ticks = step_within_limits(measured_ticks);
     float mean = rate_estimate(frame_ticks);
-    // If the choice flag cannot be found, keep normal timing instead of making menus uncontrollable.
-    const bool experimental = cutscene_fast_ && !cutscene_active_;
-    const bool choice_wait = experimental && (!choice_window_flag_ || *choice_window_flag_ != 0);
+    // A choice window uses the normal clock and cap. If its flag is unavailable, keep normal timing.
+    const bool choice_wait = cutscene_fast_ && (!choice_window_flag_ || *choice_window_flag_ != 0);
     const bool fast = cutscene_fast_ && !choice_wait;
-    // Keep the rate estimator and cap in real time; accelerate only outside a choice window.
-    if (experimental && !choice_wait) {
-        frame_ticks = kStepCapTicks;
-        mean = kStepCapTicks;
-    }
     // not the floored step: the zone change's loading loop runs thousands of frames a second, and the floor would make
     // the clock run fast there
     real_ticks_ += clock_ticks;
@@ -302,6 +296,6 @@ extern "C" void on_pacing(std::uint8_t* game) {
     probe_ring_depth_set(mean);
     ++truestep_stats_.frames;
     auto_frame_cap_after_frame(static_cast<float>(frame_work_seconds));
-    wait_for_frame_cap(now);
+    wait_for_frame_cap(now, fast);
     last_present_ = now;
 }

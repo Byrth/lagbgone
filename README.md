@@ -45,12 +45,11 @@ NOTE: If you turn `fastcs` on, unload the FastCS addon.
     //lagbgone fastcs off       cutscenes play at normal speed (default)
     //lagbgone cutscenefps 0    with fastcs on: as fast as your PC runs them (default)
     //lagbgone cutscenefps N    with fastcs on: limited to N fps. 120 is twice normal speed, 240 four times
-    //lagbgone cutscenefps off  experimental: normal frame cap, 20 game-time ticks per frame
+    //lagbgone cutscenefps off  with fastcs on: limited to your normal frame cap
     //lagbgone fastcs           show the current setting
 
-The experimental `off` mode advances game time faster without raising the render cap, returning to normal timing while
-a choice window is open. Some cutscene operations may still depend on rendered frames or behave incorrectly with larger
-steps.
+Fast cutscenes use normal timing and the normal frame cap while a choice window is open. If the choice-window flag
+cannot be found, fast cutscenes use normal timing.
 
 ## Effect quality
 
